@@ -9,13 +9,17 @@ class ProjectSerializer(serializers.ModelSerializer):
 
 class ProjectMemberSerializer(serializers.ModelSerializer):
 
-    def validate(self, attrs):
+    def validate(self,attrs):
+
+        if self.instance and 'user' in attrs:
+            raise serializers.ValidationError({"user":"You cannot change the user of an existing membership"})
         project = self.context.get('project')
         user = attrs.get('user')
         if project and user:
-            if ProjectMember.objects.filter(project = project, user = user).exists():
-                raise serializers.ValidationError({"user":"This user is already a member of this project"})
+            if ProjectMember.objects.filter(project = project, user = user).exist():
+                raise serializers.ValidationError({"user":"This membership already exists"})
         return attrs
+            
     class Meta:
         model = ProjectMember
         fields = ['id','user','role','joined_date']
