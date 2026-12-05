@@ -98,14 +98,14 @@ def project_member_detail(request,project_id, member_id):
         serializer = ProjectMemberSerializer(member)
         return Response(serializer.data, status = status.HTTP_200_OK)
     elif request.method == 'PUT':
-        serializer = ProjectMemberSerializer(instance = member, data = request.data)
+        serializer = ProjectMemberSerializer(instance = member, data = request.data, context = {"project":project})
         if serializer.is_valid():
             serializer.save()
             return Response(serializer.data, status = status.HTTP_200_OK)
         else:
             return Response(serializer.errors, status = status.HTTP_400_BAD_REQUEST)
     elif request.method == 'PATCH':
-        serializer = ProjectMemberSerializer(instance = member, data = request.data, partial = True)
+        serializer = ProjectMemberSerializer(instance = member, data = request.data, partial = True, context = {"project":project})
         if serializer.is_valid():
             serializer.save()
             return Response(serializer.data, status = status.HTTP_200_OK)
