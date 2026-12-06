@@ -4,6 +4,7 @@ from rest_framework import status
 from projects.models import Project, ProjectMember
 from projects.serializers import ProjectSerializer, ProjectMemberSerializer
 from django.contrib.auth.models import User
+from django.db import transaction
 
 @api_view(['GET','POST'])
 def project_list(request):
@@ -14,7 +15,13 @@ def project_list(request):
     elif request.method == 'POST':
         serializer = ProjectSerializer(data = request.data)
         if serializer.is_valid():
-            serializer.save()
+            with transaction.atomic():
+                project = serializer.save(owner = request.user)
+                ProjectMember.objects.create(
+                    project = project,
+                    user = request.user,
+                    role = 'OWNER'
+                )
             return Response(serializer.data, status = status.HTTP_201_CREATED)
         else:
             return Response(serializer.errors, status = status.HTTP_400_BAD_REQUEST)
