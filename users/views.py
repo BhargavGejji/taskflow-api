@@ -4,9 +4,10 @@ from users.serializers import UserRegistrationSerializer
 from rest_framework.response import Response
 from django.contrib.auth import authenticate
 from rest_framework.authtoken.models import Token
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated, AllowAny
 
 @api_view(['POST'])
+@permission_classes([AllowAny])
 def user_register(request):
         serializer = UserRegistrationSerializer(data = request.data)
         if serializer.is_valid():
@@ -21,6 +22,7 @@ def user_register(request):
             return Response(serializer.errors,status = status.HTTP_400_BAD_REQUEST)
 
 @api_view(['POST'])
+@permission_classes([AllowAny])
 def user_login(request):
     username = request.data.get('username')
     password = request.data.get('password')

@@ -1,15 +1,20 @@
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view,permission_classes
 from rest_framework.response import Response
 from rest_framework import status
 from projects.models import Project, ProjectMember
 from projects.serializers import ProjectSerializer, ProjectMemberSerializer
 from django.contrib.auth.models import User
 from django.db import transaction
+from projects.permissions import ProjectPermission, ProjectMembershipPermission
+from rest_framework.permissions import IsAuthenticated
 
 @api_view(['GET','POST'])
 def project_list(request):
     if request.method == 'GET':
-        projects = Project.objects.all()
+        if request.user.is_superuser:
+            projects = Project.objects.all()
+        else:
+            projects = Project.objects.filter(memberships__user = request.user)
         serializer = ProjectSerializer(projects, many = True)
         return Response(serializer.data, status = status.HTTP_200_OK)
     elif request.method == 'POST':
@@ -27,11 +32,14 @@ def project_list(request):
             return Response(serializer.errors, status = status.HTTP_400_BAD_REQUEST)
 
 @api_view(['GET','PUT','PATCH','DELETE'])
+@permission_classes([IsAuthenticated, ProjectPermission])
 def project_detail(request,pk):
     try:
         project = Project.objects.get(pk = pk)
     except Project.DoesNotExist:
         return Response({"error":"This Project is not Available"}, status = status.HTTP_404_NOT_FOUND)
+
+    request.parser_context['view'].check_object_permissions(request,project)
 
     if request.method == 'GET':
         serializer = ProjectSerializer(project)
@@ -55,6 +63,7 @@ def project_detail(request,pk):
         return Response(status = status.HTTP_204_NO_CONTENT)
 
 @api_view(['GET', 'POST'])
+@permission_classes([IsAuthenticated,ProjectMembershipPermission])
 def project_member_list(request, pk):
 
     try:
@@ -92,6 +101,7 @@ def project_member_list(request, pk):
         )
 
 @api_view(['GET','PUT','PATCH','DELETE'])
+@permission_classes([IsAuthenticated,ProjectMembershipPermission])
 def project_member_detail(request,project_id, member_id):
     try:
         project = Project.objects.get(pk = project_id)
@@ -100,6 +110,7 @@ def project_member_detail(request,project_id, member_id):
         return Response({"error":"This Project is not available"}, status = status.HTTP_404_NOT_FOUND)
     except ProjectMember.DoesNotExist:
         return Response({"error":"This membership does not exist in this project"}, status = status.HTTP_404_NOT_FOUND)
+    request.parser_context['view'].check_object_permissions(request,member)
 
     if request.method == 'GET':
         serializer = ProjectMemberSerializer(member)

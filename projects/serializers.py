@@ -5,7 +5,7 @@ class ProjectSerializer(serializers.ModelSerializer):
     class Meta:
         model = Project
         fields = ['id', 'name', 'description', 'owner', 'created_date']
-        read_only_fields = ['id', 'created_date']
+        read_only_fields = ['id', 'created_date','owner']
 
 class ProjectMemberSerializer(serializers.ModelSerializer):
 
@@ -16,7 +16,7 @@ class ProjectMemberSerializer(serializers.ModelSerializer):
         project = self.context.get('project')
         user = attrs.get('user')
         if project and user:
-            if ProjectMember.objects.filter(project = project, user = user).exist():
+            if ProjectMember.objects.filter(project = project, user = user).exists():
                 raise serializers.ValidationError({"user":"This membership already exists"})
         return attrs
             
